@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job &amp; Application Tracker</title>
+  <meta name="description" content="Offline-first IT &amp; career job application tracker with pipeline stats, follow-up alerts, search/filters, and CSV/JSON export.">
+  <style>
+    :root {
+      --bg: #070d18;
+      --bg-card: #0f172a;
+      --bg-elevated: #162238;
+      --border: rgba(56, 189, 248, 0.22);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --text-main: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --accent-ink: #04121d;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --chip-bg: rgba(56, 189, 248, 0.12);
+      --shadow: 0 14px 36px rgba(2, 6, 23, 0.5);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-elevated: #f8fafc;
+      --border: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --text-main: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-strong: #0369a1;
+      --accent-ink: #ffffff;
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.1);
+      --chip-bg: rgba(2, 132, 199, 0.09);
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 1.25rem 1rem 3rem;
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 1.9rem); }
+    .sub { margin: 0.15rem 0 0; color: var(--text-muted); font-size: 0.9rem; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-strong); }
+    .btn-danger { background: var(--rose-soft); border-color: var(--rose); color: var(--text-main); }
+    .btn-sm { padding: 0.34rem 0.68rem; font-size: 0.78rem; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+    }
+
+    .stat-label { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; }
+    .stat-val { font-size: 1.55rem; font-weight: 700; color: var(--accent); margin-top: 0.2rem; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 0.82fr) minmax(0, 1.38fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.2rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 0.85rem;
+      font-size: 1rem;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .field { margin-bottom: 0.78rem; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.25rem; }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 0.52rem 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 1rem;
+    }
+
+    .pill {
+      padding: 0.3rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .pill.is-active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .job-list { display: grid; gap: 0.8rem; }
+
+    .job-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 0.95rem 1rem;
+    }
+
+    .job-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .job-role { margin: 0; font-size: 1.02rem; }
+    .job-company { color: var(--text-secondary); font-size: 0.9rem; font-weight: 600; }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--chip-bg);
+      color: var(--accent);
+    }
+
+    .badge-due { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+    .badge-offer { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
+    .badge-closed { background: var(--rose-soft); border-color: var(--rose); color: var(--rose); }
+
+    .job-meta {
+      margin: 0.45rem 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .job-notes {
+      margin: 0.45rem 0 0.65rem;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+    }
+
+    a { color: var(--accent); }
+
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 500px) {
+      .stats-grid, .field-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>Job &amp; Application Tracker</h1>
+        <p class="sub">Private browser-saved tracker · zero sign-up required · export CSV or JSON anytime</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm" id="export-csv">Export CSV</button>
+        <button type="button" class="btn btn-sm" id="export-json">Backup JSON</button>
+        <label class="btn btn-sm" style="cursor:pointer;">
+          Import JSON
+          <input type="file" id="import-json" accept=".json,application/json" style="display:none;">
+        </label>
+        <button type="button" class="btn btn-sm" id="theme-toggle">☀ Light</button>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Pipeline metrics">
+      <div class="stat-card"><div class="stat-label">Total</div><div class="stat-val" id="stat-total">0</div></div>
+      <div class="stat-card"><div class="stat-label">Active</div><div class="stat-val" id="stat-active">0</div></div>
+      <div class="stat-card"><div class="stat-label">Follow-Ups Due</div><div class="stat-val" id="stat-due">0</div></div>
+      <div class="stat-card"><div class="stat-label">Interviews</div><div class="stat-val" id="stat-interview">0</div></div>
+      <div class="stat-card"><div class="stat-label">Offers</div><div class="stat-val" id="stat-offer">0</div></div>
+    </section>
+
+    <div class="main-grid">
+      <!-- Form -->
+      <section class="card" aria-label="Add or edit job entry">
+        <h2 id="form-heading">// Add Application</h2>
+        <form id="job-form">
+          <input type="hidden" id="edit-id">
+          <div class="field">
+            <label for="company">Company Name *</label>
+            <input type="text" id="company" required placeholder="e.g., Local MSP or Tech Team">
+          </div>
+          <div class="field">
+            <label for="role">Role Title *</label>
+            <input type="text" id="role" required placeholder="e.g., Tier 1 IT Help Desk Technician">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="location">Location / Mode</label>
+              <input type="text" id="location" placeholder="Wooster, OH · Hybrid">
+            </div>
+            <div class="field">
+              <label for="status">Status</label>
+              <select id="status">
+                <option value="Saved">Saved</option>
+                <option value="Applied" selected>Applied</option>
+                <option value="Follow-Up">Follow-Up</option>
+                <option value="Interview">Interview</option>
+                <option value="Offer">Offer</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="date-applied">Date Applied</label>
+              <input type="date" id="date-applied">
+            </div>
+            <div class="field">
+              <label for="follow-up">Follow-Up Date</label>
+              <input type="date" id="follow-up">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="contact">Recruiter / Contact</label>
+              <input type="text" id="contact" placeholder="Name or email">
+            </div>
+            <div class="field">
+              <label for="job-url">Job Link (URL)</label>
+              <input type="url" id="job-url" placeholder="https://...">
+            </div>
+          </div>
+          <div class="field">
+            <label for="notes">Notes</label>
+            <textarea id="notes" rows="3" placeholder="Key requirements, salary range, interview notes..."></textarea>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary" id="save-btn" style="flex:1;">Save Entry</button>
+            <button type="button" class="btn" id="cancel-edit" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- List -->
+      <section class="card" aria-label="Saved applications">
+        <div class="topbar" style="margin-bottom:0.5rem;">
+          <h2 style="margin:0;">// Pipeline</h2>
+          <button type="button" class="btn btn-sm" id="load-sample">Load Sample Entry</button>
+        </div>
+
+        <div class="field" style="margin-bottom:0.25rem;">
+          <input type="search" id="search-box" placeholder="Search by company, role, contact, or notes..." aria-label="Search applications">
+        </div>
+
+        <div class="filter-bar" id="status-filters" role="group" aria-label="Filter by status">
+          <button type="button" class="pill is-active" data-filter="All">All</button>
+          <button type="button" class="pill" data-filter="Saved">Saved</button>
+          <button type="button" class="pill" data-filter="Applied">Applied</button>
+          <button type="button" class="pill" data-filter="Follow-Up">Follow-Up</button>
+          <button type="button" class="pill" data-filter="Interview">Interview</button>
+          <button type="button" class="pill" data-filter="Offer">Offer</button>
+          <button type="button" class="pill" data-filter="Closed">Closed</button>
+        </div>
+
+        <div class="job-list" id="job-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "ernest_job_tracker_v1";
+      var THEME_KEY = "ernest_job_tracker_theme_v1";
+
+      var form = document.getElementById("job-form");
+      var formHeading = document.getElementById("form-heading");
+      var editIdInput = document.getElementById("edit-id");
+      var companyInput = document.getElementById("company");
+      var roleInput = document.getElementById("role");
+      var locationInput = document.getElementById("location");
+      var statusInput = document.getElementById("status");
+      var dateAppliedInput = document.getElementById("date-applied");
+      var followUpInput = document.getElementById("follow-up");
+      var contactInput = document.getElementById("contact");
+      var urlInput = document.getElementById("job-url");
+      var notesInput = document.getElementById("notes");
+      var saveBtn = document.getElementById("save-btn");
+      var cancelBtn = document.getElementById("cancel-edit");
+      var searchBox = document.getElementById("search-box");
+      var jobList = document.getElementById("job-list");
+      var themeToggle = document.getElementById("theme-toggle");
+
+      var activeFilter = "All";
+
+      function todayIso() {
+        return new Date().toISOString().slice(0, 10);
+      }
+      dateAppliedInput.value = todayIso();
+
+      function applyTheme(t) {
+        document.documentElement.setAttribute("data-theme", t);
+        themeToggle.textContent = t === "dark" ? "☀ Light" : "☾ Dark";
+        try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+      }
+      try {
+        applyTheme(localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark");
+      } catch (e) { applyTheme("dark"); }
+
+      themeToggle.addEventListener("click", function () {
+        var cur = document.documentElement.getAttribute("data-theme") || "dark";
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      function loadJobs() {
+        try {
+          var arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveJobs(jobs) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs)); } catch (e) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function isFollowUpDue(job) {
+        if (!job.followUp || job.status === "Closed" || job.status === "Offer") return false;
+        return job.followUp <= todayIso();
+      }
+
+      function updateStats(jobs) {
+        document.getElementById("stat-total").textContent = String(jobs.length);
+        document.getElementById("stat-active").textContent = String(jobs.filter(function (j) { return j.status !== "Closed"; }).length);
+        document.getElementById("stat-due").textContent = String(jobs.filter(isFollowUpDue).length);
+        document.getElementById("stat-interview").textContent = String(jobs.filter(function (j) { return j.status === "Interview"; }).length);
+        document.getElementById("stat-offer").textContent = String(jobs.filter(function (j) { return j.status === "Offer"; }).length);
+      }
+
+      function resetForm() {
+        form.reset();
+        editIdInput.value = "";
+        dateAppliedInput.value = todayIso();
+        formHeading.textContent = "// Add Application";
+        saveBtn.textContent = "Save Entry";
+        cancelBtn.setAttribute("hidden", "");
+      }
+
+      function render() {
+        var jobs = loadJobs();
+        updateStats(jobs);
+
+        var q = searchBox.value.trim().toLowerCase();
+        var filtered = jobs.filter(function (j) {
+          if (activeFilter !== "All" && j.status !== activeFilter) return false;
+          if (!q) return true;
+          var hay = [j.company, j.role, j.location, j.contact, j.notes].join(" ").toLowerCase();
+          return hay.indexOf(q) !== -1;
+        });
+
+        jobList.innerHTML = "";
+        if (!filtered.length) {
+          var empty = document.createElement("div");
+          empty.className = "job-card";
+          empty.innerHTML = "<p style=\"margin:0;color:var(--text-muted);\">No matching applications yet. Add one on the left whenever you're ready.</p>";
+          jobList.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(function (job) {
+          var card = document.createElement("article");
+          card.className = "job-card";
+
+          var badgeCls = "badge";
+          if (job.status === "Offer") badgeCls += " badge-offer";
+          else if (job.status === "Closed") badgeCls += " badge-closed";
+
+          var dueTag = isFollowUpDue(job)
+            ? " <span class=\"badge badge-due\">Follow-Up Due</span>"
+            : "";
+
+          var safeUrl = "";
+          if (job.url && /^https?:\/\//i.test(job.url.trim())) {
+            safeUrl = "<a href=\"" + escapeHtml(job.url.trim()) + "\" target=\"_blank\" rel=\"noopener noreferrer\">Open Posting ↗</a>";
+          }
+
+          card.innerHTML =
+            "<div class=\"job-top\">" +
+              "<div>" +
+                "<h3 class=\"job-role\">" + escapeHtml(job.role) + "</h3>" +
+                "<div class=\"job-company\">" + escapeHtml(job.company) + (job.location ? " · " + escapeHtml(job.location) : "") + "</div>" +
+              "</div>" +
+              "<div><span class=\"" + badgeCls + "\">" + escapeHtml(job.status) + "</span>" + dueTag + "</div>" +
+            "</div>" +
+            "<div class=\"job-meta\">" +
+              (job.dateApplied ? "Applied: " + escapeHtml(job.dateApplied) : "") +
+              (job.followUp ? " · Follow-up: " + escapeHtml(job.followUp) : "") +
+              (job.contact ? " · Contact: " + escapeHtml(job.contact) : "") +
+            "</div>" +
+            (job.notes ? "<div class=\"job-notes\">" + escapeHtml(job.notes) + "</div>" : "") +
+            "<div class=\"btn-row\" style=\"justify-content:space-between;\">" +
+              "<div>" + safeUrl + "</div>" +
+              "<div class=\"btn-row\">" +
+                "<button type=\"button\" class=\"btn btn-sm\" data-edit=\"" + escapeHtml(job.id) + "\">Edit</button>" +
+                "<button type=\"button\" class=\"btn btn-sm btn-danger\" data-delete=\"" + escapeHtml(job.id) + "\">Delete</button>" +
+              "</div>" +
+            "</div>";
+
+          jobList.appendChild(card);
+        });
+
+        jobList.querySelectorAll("[data-edit]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-edit");
+            var found = loadJobs().find(function (j) { return j.id === id; });
+            if (!found) return;
+            editIdInput.value = found.id;
+            companyInput.value = found.company || "";
+            roleInput.value = found.role || "";
+            locationInput.value = found.location || "";
+            statusInput.value = found.status || "Applied";
+            dateAppliedInput.value = found.dateApplied || "";
+            followUpInput.value = found.followUp || "";
+            contactInput.value = found.contact || "";
+            urlInput.value = found.url || "";
+            notesInput.value = found.notes || "";
+            formHeading.textContent = "// Edit Application";
+            saveBtn.textContent = "Update Entry";
+            cancelBtn.removeAttribute("hidden");
+            companyInput.focus();
+          });
+        });
+
+        jobList.querySelectorAll("[data-delete]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-delete");
+            var next = loadJobs().filter(function (j) { return j.id !== id; });
+            saveJobs(next);
+            if (editIdInput.value === id) resetForm();
+            render();
+          });
+        });
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var company = companyInput.value.trim();
+        var role = roleInput.value.trim();
+        if (!company || !role) return;
+
+        var jobs = loadJobs();
+        var editingId = editIdInput.value;
+        var entry = {
+          id: editingId || ("job-" + Date.now() + "-" + Math.random().toString(16).slice(2, 6)),
+          company: company,
+          role: role,
+          location: locationInput.value.trim(),
+          status: statusInput.value,
+          dateApplied: dateAppliedInput.value,
+          followUp: followUpInput.value,
+          contact: contactInput.value.trim(),
+          url: urlInput.value.trim(),
+          notes: notesInput.value.trim()
+        };
+
+        if (editingId) {
+          jobs = jobs.map(function (j) { return j.id === editingId ? entry : j; });
+        } else {
+          jobs.unshift(entry);
+        }
+
+        saveJobs(jobs);
+        resetForm();
+        render();
+      });
+
+      cancelBtn.addEventListener("click", resetForm);
+      searchBox.addEventListener("input", render);
+
+      document.querySelectorAll("#status-filters [data-filter]").forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          activeFilter = pill.getAttribute("data-filter");
+          document.querySelectorAll("#status-filters [data-filter]").forEach(function (p) {
+            p.classList.toggle("is-active", p === pill);
+          });
+          render();
+        });
+      });
+
+      document.getElementById("load-sample").addEventListener("click", function () {
+        var jobs = loadJobs();
+        jobs.unshift({
+          id: "job-" + Date.now(),
+          company: "Sample Ohio MSP",
+          role: "Tier 1 IT Help Desk Technician",
+          location: "Wooster, OH · On-site",
+          status: "Applied",
+          dateApplied: todayIso(),
+          followUp: todayIso(),
+          contact: "IT Recruiter",
+          url: "https://ernestsheldon.github.io/it-portfolio/",
+          notes: "Sample entry — edit or delete anytime."
+        });
+        saveJobs(jobs);
+        render();
+      });
+
+      function downloadFile(filename, content, mime) {
+        var blob = new Blob([content], { type: mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById("export-csv").addEventListener("click", function () {
+        var jobs = loadJobs();
+        var cols = ["company", "role", "location", "status", "dateApplied", "followUp", "contact", "url", "notes"];
+        var lines = [cols.join(",")];
+        jobs.forEach(function (j) {
+          lines.push(cols.map(function (c) {
+            return "\"" + String(j[c] || "").replace(/"/g, "\"\"") + "\"";
+          }).join(","));
+        });
+        downloadFile("job-applications.csv", lines.join("\n"), "text/csv;charset=utf-8");
+      });
+
+      document.getElementById("export-json").addEventListener("click", function () {
+        downloadFile("job-applications-backup.json", JSON.stringify(loadJobs(), null, 2), "application/json");
+      });
+
+      document.getElementById("import-json").addEventListener("change", function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result || "[]"));
+            if (Array.isArray(parsed)) {
+              saveJobs(parsed);
+              render();
+            }
+          } catch (err) {
+            /* ignore invalid JSON */
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
